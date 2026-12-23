@@ -210,7 +210,7 @@ loop {
 					status = 200
 					info = {
 						:system => "lucos_schedule_tracker",
-						:checks => {},
+						:checks => { "job-list" => db.getJobListCheck },
 						:metrics => {},
 						:ci => {
 							:circle => "gh/lucas42/lucos_schedule_tracker",
