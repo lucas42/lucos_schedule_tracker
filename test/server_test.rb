@@ -109,6 +109,47 @@ class ServerRoutingTest < Minitest::Test
 		response = get_request("/_info")
 		assert_equal "200", response.code
 	end
+
+	def job_list_check
+		response = get_request("/_info")
+		assert_equal "200", response.code
+		check = JSON.parse(response.body)["checks"]["job-list"]
+		refute_empty check["techDetail"]
+		check
+	end
+
+	def report(status)
+		body = { "system" => "lucos_test", "job_name" => "job", "frequency" => 60, "status" => status }
+		post_json("/v2/report-status", body)
+	end
+
+	def test_job_list_check_passes_when_there_is_a_job
+		report("success")
+		assert job_list_check["ok"]
+	end
+
+	def test_job_list_check_ignores_failing_jobs
+		5.times { report("error") }
+		refute JSON.parse(get_request("/jobs").body).first["check"]["ok"]
+		assert job_list_check["ok"]
+	end
+
+	def test_job_list_check_fails_when_the_list_is_empty
+		check = job_list_check
+		refute check["ok"]
+		assert_equal "The job list is empty", check["debug"]
+	end
+
+	def test_job_list_check_fails_when_the_list_cannot_be_read
+		report("success")
+		raw_db = SQLite3::Database.new(@db_file.path)
+		raw_db.execute("DROP TABLE schedule_v3")
+		raw_db.close
+
+		check = job_list_check
+		refute check["ok"]
+		assert_match(/no such table/, check["debug"])
+	end
 end
 
 class V2ServerRoutingTest < ServerRoutingTest

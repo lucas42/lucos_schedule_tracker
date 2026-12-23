@@ -117,6 +117,21 @@ class Database
 		jobs
 	end
 
+	# The /_info check for whether the job list can be read. Deliberately ignores
+	# the state of the jobs, which is reported against the systems which own them.
+	def getJobListCheck
+		check = { techDetail: "Checks that the job list can be read from the database and isn't empty" }
+		begin
+			if getJobs.empty?
+				check.merge(ok: false, debug: "The job list is empty")
+			else
+				check.merge(ok: true)
+			end
+		rescue StandardError => e
+			check.merge(ok: false, debug: e.message)
+		end
+	end
+
 	# Returns (checks, metrics) hashes keyed by check_key, built from getJobs.
 	# Retained for /_info compatibility during the monitoring transition.
 	def getChecks
