@@ -119,7 +119,8 @@ class ServerRoutingTest < Minitest::Test
 	end
 
 	def report(status)
-		post_json("/v2/report-status", { "system" => "lucos_test", "job_name" => "job", "frequency" => 60, "status" => status })
+		body = { "system" => "lucos_test", "job_name" => "job", "frequency" => 60, "status" => status }
+		post_json("/v2/report-status", body)
 	end
 
 	def test_job_list_check_passes_when_there_is_a_job
