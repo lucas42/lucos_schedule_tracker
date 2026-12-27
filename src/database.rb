@@ -43,13 +43,29 @@ class Database
 	end
 
 	def updateScheduleSuccess(system, frequency, job_name)
-		@db.execute("INSERT OR REPLACE INTO #{SCHEDULE_TABLE}(system, job_name, frequency, last_success, error_count, message) VALUES(?, ?, ?, datetime('now'), 0, NULL)", [system, job_name, frequency])
+		@db.execute(<<-SQL, [system, job_name, frequency])
+			INSERT INTO #{SCHEDULE_TABLE}(system, job_name, frequency, last_success, error_count, message)
+			VALUES(?, ?, ?, datetime('now'), 0, NULL)
+			ON CONFLICT(system, job_name) DO UPDATE SET
+				frequency = excluded.frequency,
+				last_success = excluded.last_success,
+				error_count = excluded.error_count,
+				message = excluded.message
+		SQL
 	end
 
 	def updateScheduleError(system, frequency, error_message, job_name)
 		error_count = @db.get_first_value("SELECT error_count FROM #{SCHEDULE_TABLE} WHERE system = ? AND job_name = ?", [system, job_name]) || 0
 		error_count += 1
-		@db.execute("INSERT OR REPLACE INTO #{SCHEDULE_TABLE}(system, job_name, frequency, last_error, error_count, message) VALUES(?, ?, ?, datetime('now'), ?, ?)", [system, job_name, frequency, error_count, error_message])
+		@db.execute(<<-SQL, [system, job_name, frequency, error_count, error_message])
+			INSERT INTO #{SCHEDULE_TABLE}(system, job_name, frequency, last_error, error_count, message)
+			VALUES(?, ?, ?, datetime('now'), ?, ?)
+			ON CONFLICT(system, job_name) DO UPDATE SET
+				frequency = excluded.frequency,
+				last_error = excluded.last_error,
+				error_count = excluded.error_count,
+				message = excluded.message
+		SQL
 	end
 
 	def deleteSchedule(system)
@@ -157,10 +173,10 @@ class Database
 		check = {
 			techDetail: "Checks whether any of the #{error_threshold} most recently finished runs " \
 				"of scheduled job '#{check_key}' were successful, and that the most recent " \
-				"happened in the last #{time_threshold} seconds",
+				"reported in the last #{time_threshold} seconds",
 		}
-		last_run = DateTime.parse(schedule["last_success"] || schedule["last_error"])
-		age = ((DateTime.now - last_run) * 24 * 60 * 60).to_i
+		last_report = [schedule["last_success"], schedule["last_error"]].compact.map { |date| DateTime.parse(date) }.max
+		age = ((DateTime.now - last_report) * 24 * 60 * 60).to_i
 		if schedule["error_count"] >= error_threshold
 			check[:ok] = false
 			check[:debug] = "Last #{schedule["error_count"]} runs of scheduled job errored. Latest at #{schedule["last_error"]}"
@@ -171,7 +187,8 @@ class Database
 			check[:ok] = true
 		else
 			check[:ok] = false
-			check[:debug] = "Job last ran at #{last_run}, which is #{age} seconds ago. (The threshold for erroring is an age of #{time_threshold}s)"
+			check[:debug] = "No run has reported since #{last_report}, which is #{age} seconds ago (threshold #{time_threshold}s). " \
+				"It may have failed before it could report."
 		end
 
 		{
@@ -181,7 +198,7 @@ class Database
 			metrics: {
 				age: {
 					value: age,
-					techDetail: "The number of seconds since the scheduled job last completed",
+					techDetail: "The number of seconds since the scheduled job last reported a success or an error",
 				},
 				errors: {
 					value: schedule["error_count"],
