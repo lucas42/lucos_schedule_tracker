@@ -21,7 +21,7 @@ The build is configured to run in Dockerhub when a commit is pushed to the `main
 `/v2/report-status` Accepts a POST request with a JSON-encoded object. Supports tracking multiple named jobs per system.
 
 * **`system`** *(required)* The lucos system running the scheduled job (e.g. `"lucos_arachne"`).
-* **`job_name`** *(required)* A non-empty string identifying the specific job within the system (e.g. `"ingestor_dbpedia"`). Must not be empty or null. Use a descriptive name even for single-job systems — it simplifies adding further jobs later.
+* **`job_name`** *(required)* A non-empty string identifying the specific job within the system (e.g. `"ingestor_dbpedia"`). Must not be empty or null. Use a descriptive name even for single-job systems — it simplifies adding further jobs later. lucos_monitoring shows each job as a check named after it, so the name must be unique within the system across its jobs, its `/_info` checks and the [names monitoring uses itself](https://github.com/lucas42/lucos/blob/main/docs/info-endpoint-spec.md#check-names). Otherwise one hides the other.
 * **`frequency`** *(required)* A positive integer specifying how often the job should run, in seconds. The alert threshold is derived server-side using a frequency-keyed rule:
   * `frequency < 4 days`: threshold = `frequency × 3`
   * `frequency ≥ 4 days`: threshold = `(frequency × 2) + 30 minutes`
