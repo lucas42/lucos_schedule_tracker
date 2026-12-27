@@ -352,3 +352,94 @@ class GetJobsTest < Minitest::Test
 		assert_includes job[:check][:techDetail], expected_threshold.to_s
 	end
 end
+
+class SuccessAndErrorDatesTest < Minitest::Test
+	ONE_HOUR = 60 * 60 # Alerts after 3 errors, or 3 hours without a report
+
+	def setup
+		@db = make_db
+		@sqlite = @db.instance_variable_get(:@db)
+	end
+
+	def set_date(column, hours_ago)
+		@sqlite.execute("UPDATE schedule_v3 SET #{column} = datetime('now', ?)", ["-#{hours_ago} hours"])
+	end
+
+	def row
+		@sqlite.get_first_row("SELECT * FROM schedule_v3")
+	end
+
+	def report_success
+		@db.updateScheduleSuccess("test_system", ONE_HOUR, "test_job")
+	end
+
+	def report_error
+		@db.updateScheduleError("test_system", ONE_HOUR, "something broke", "test_job")
+	end
+
+	def test_error_keeps_the_last_success_date
+		report_success
+		set_date("last_success", 1)
+		success_date = row["last_success"]
+		report_error
+		assert_equal success_date, row["last_success"]
+		refute_nil row["last_error"]
+	end
+
+	def test_success_keeps_the_last_error_date_and_resets_the_error
+		report_error
+		set_date("last_error", 1)
+		error_date = row["last_error"]
+		report_success
+		assert_equal error_date, row["last_error"]
+		refute_nil row["last_success"]
+		assert_equal 0, row["error_count"]
+		assert_nil row["message"]
+	end
+
+	def test_single_error_after_recent_success_is_ok
+		report_success
+		report_error
+		assert @db.getJobs.first[:check][:ok]
+	end
+
+	def test_age_uses_the_error_when_it_is_newer
+		report_success
+		report_error
+		set_date("last_success", 10)
+		set_date("last_error", 1)
+		job = @db.getJobs.first
+		assert_in_delta ONE_HOUR, job[:metrics][:age][:value], 5
+		assert job[:check][:ok]
+	end
+
+	def test_age_uses_the_success_when_it_is_newer
+		report_error
+		report_success
+		set_date("last_error", 10)
+		set_date("last_success", 1)
+		job = @db.getJobs.first
+		assert_in_delta ONE_HOUR, job[:metrics][:age][:value], 5
+		assert job[:check][:ok]
+	end
+
+	def test_too_many_errors_since_the_last_success_fails
+		report_success
+		3.times { report_error }
+		check = @db.getJobs.first[:check]
+		refute check[:ok]
+		assert_includes check[:debug], "Last 3 runs of scheduled job errored"
+		assert_includes check[:debug], "something broke"
+	end
+
+	def test_too_long_since_the_last_report_fails
+		report_success
+		report_error
+		set_date("last_success", 5)
+		set_date("last_error", 4)
+		check = @db.getJobs.first[:check]
+		refute check[:ok]
+		assert_match(/\ANo run has reported since .+, which is 1440\d seconds ago \(threshold 10800s\)\./, check[:debug])
+		assert_includes check[:debug], "It may have failed before it could report."
+	end
+end
