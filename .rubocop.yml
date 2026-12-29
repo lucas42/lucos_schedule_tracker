@@ -1,7 +1,7 @@
 AllCops:
   NewCops: enable
   SuggestExtensions: false
-  TargetRubyVersion: 3.3
+  TargetRubyVersion: 4.0
   # server.rb and database.rb are v1 implementation files due to be replaced
   # by the v2 API rewrite.  Exclude them to keep CI noise-free until then.
   Exclude:

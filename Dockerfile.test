@@ -1,4 +1,4 @@
-FROM ruby:3.3.6-alpine3.19
+FROM ruby:4.0.9-alpine
 ARG VERSION
 ENV VERSION=$VERSION
 
