@@ -53,16 +53,16 @@ GEM
     ruby-progressbar (1.13.0)
     simplecov (1.4.0)
       prism (>= 1.5, < 3)
-    sqlite3 (2.11.0-aarch64-linux-gnu)
-    sqlite3 (2.11.0-aarch64-linux-musl)
-    sqlite3 (2.11.0-arm-linux-gnu)
-    sqlite3 (2.11.0-arm-linux-musl)
-    sqlite3 (2.11.0-arm64-darwin)
-    sqlite3 (2.11.0-x86-linux-gnu)
-    sqlite3 (2.11.0-x86-linux-musl)
-    sqlite3 (2.11.0-x86_64-darwin)
-    sqlite3 (2.11.0-x86_64-linux-gnu)
-    sqlite3 (2.11.0-x86_64-linux-musl)
+    sqlite3 (2.12.0-aarch64-linux-gnu)
+    sqlite3 (2.12.0-aarch64-linux-musl)
+    sqlite3 (2.12.0-arm-linux-gnu)
+    sqlite3 (2.12.0-arm-linux-musl)
+    sqlite3 (2.12.0-arm64-darwin)
+    sqlite3 (2.12.0-x86-linux-gnu)
+    sqlite3 (2.12.0-x86-linux-musl)
+    sqlite3 (2.12.0-x86_64-darwin)
+    sqlite3 (2.12.0-x86_64-linux-gnu)
+    sqlite3 (2.12.0-x86_64-linux-musl)
     unicode-display_width (3.3.0)
       unicode-emoji (~> 4.3)
     unicode-emoji (4.3.0)
@@ -84,7 +84,7 @@ DEPENDENCIES
   minitest-reporters
   rubocop
   simplecov
-  sqlite3 (~> 2.11)
+  sqlite3 (~> 2.12)
 
 BUNDLED WITH
    2.5.22
