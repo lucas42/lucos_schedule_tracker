@@ -82,6 +82,7 @@ PLATFORMS
 DEPENDENCIES
   minitest (~> 6.1)
   minitest-reporters
+  prism
   rubocop
   simplecov
   sqlite3 (~> 2.12)

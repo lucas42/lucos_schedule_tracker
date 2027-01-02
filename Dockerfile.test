@@ -1,8 +1,11 @@
-FROM ruby:4.0.10-alpine
+FROM ruby:4.1.0-alpine
 ARG VERSION
 ENV VERSION=$VERSION
 
 WORKDIR /usr/src/app
+
+# prism's precompiled builds don't support Ruby 4.1, so it's built from source
+RUN apk add --no-cache build-base
 
 COPY src/Gemfile src/Gemfile.lock ./
 RUN bundle config set --local frozen true && bundle config set --local without lint && bundle install
